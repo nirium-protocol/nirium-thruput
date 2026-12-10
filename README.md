@@ -7,6 +7,11 @@ offline, and against the Thruput RPC.
 With an ML-DSA-65 account the whole flow is post-quantum: the transaction and the receipt are both
 signed with ML-DSA-65 (FIPS 204, pure, empty context). An Ed25519 account works the same way.
 
+It also pays over **x402 v2** on Futurenet: an agent asks for a resource, gets a 402, checks the
+price against its spending policy before anything is signed, signs the transfer, and keeps a receipt
+that records what it bought. There is no facilitator on Thruput yet, so the resource server checks
+the signed transfer itself, submits it and answers 200 once it is in a block. The server holds no key.
+
 Futurenet is a resettable test network with test tokens and no value. Nothing here touches mainnet.
 
 ## Runs (10 Dec 2026)
@@ -15,6 +20,17 @@ Futurenet is a resettable test network with test tokens and no value. Nothing he
 |---|---|---|---|
 | ML-DSA-65 `HrQ9G2FG…qF5K` | [`7e926QvP…L7EuN`](https://explorer.thruput.network/tx/7e926QvPhtwwnmf2JxFzn1496QxFiq2bwUUxk5DL7EuN) | [evidence](evidence/2026-12-10/ml-dsa-65-7e926QvPhtwwnmf2JxFzn1496QxFiq2bwUUxk5DL7EuN.json) | VALID, 16 checks |
 | Ed25519 `43Y95EaT…fC1wp` | [`BhqL2zPa…BVzx`](https://explorer.thruput.network/tx/BhqL2zPaCf8cGLn8fn1ZTGVN6UjuUySzPrPVV36nBVzx) | [evidence](evidence/2026-12-10/ed25519-BhqL2zPaCf8cGLn8fn1ZTGVN6UjuUySzPrPVV36nBVzx.json) | VALID, 16 checks |
+
+Over x402, with the agent and the local server below:
+
+| Account | Transaction | Receipt | Result |
+|---|---|---|---|
+| ML-DSA-65 `HrQ9G2FG…qF5K` | [`6VruCHqd…cUbf3`](https://explorer.thruput.network/tx/6VruCHqdtwDVp1xkwqvFxWV1Vi3kLTU6FXfvnxycUbf3) | [evidence](evidence/2026-12-10/x402-ml-dsa-65-6VruCHqdtwDVp1xkwqvFxWV1Vi3kLTU6FXfvnxycUbf3.json) | VALID, 16 checks |
+| Ed25519 `43Y95EaT…fC1wp` | [`7caqYT7h…u1MZa`](https://explorer.thruput.network/tx/7caqYT7hDAVZsbRnqqtEA4HmhAMYYmcZHRCRkz6u1MZa) | [evidence](evidence/2026-12-10/x402-ed25519-7caqYT7hDAVZsbRnqqtEA4HmhAMYYmcZHRCRkz6u1MZa.json) | VALID, 16 checks |
+
+Each x402 receipt carries a `purpose` the chain doesn't have: the resource and its URL, the price it
+was offered at, the policy decision and cap, and the SHA-256 of the response body. The same run asked
+for a 1.00-token resource with a 0.05 cap and was refused before signing: no transaction exists.
 
 Network hash at the time: `DFizVugYrvktaiKivvCx2P1ApArLuyYmH6vN3HN7FcNT`. The ML-DSA-65 receipt
 signature also verifies with Go's `crypto/mldsa`, an implementation independent of the
@@ -42,18 +58,37 @@ node scripts/pay.mjs --scheme ed25519 --amount 0.02
 
 The script asks the Futurenet faucet for test tokens when the balance is low.
 
+### x402
+
+```bash
+node scripts/x402-server.mjs                       # http://127.0.0.1:4021, two priced routes
+node scripts/x402-agent.mjs                        # pays 0.01 for /v1/futurenet/tip, writes a receipt
+node scripts/x402-agent.mjs --url http://127.0.0.1:4021/v1/report   # 1.00 > cap 0.05: refused, nothing signed
+node scripts/x402-agent.mjs --scheme ed25519 --max 0.02
+```
+
+The flow, the headers and every check the server makes are in `docs/x402-futurenet.md`.
+
 ## Files
 
 - `src/receipt.mjs`: record, canonical form, signing with the account's SDK signer, offline checks.
 - `src/chain.mjs`: network, transaction receipt and `TransferEvent` checks over RPC.
 - `scripts/pay.mjs`, `scripts/verify.mjs`: pay and write a receipt; verify one.
+- `src/x402.mjs`: x402 v2 headers, payment requirements, the server's checks and settlement.
+- `scripts/x402-server.mjs`, `scripts/x402-agent.mjs`: a paid resource and an agent that pays it.
+- `docs/x402-futurenet.md`: the x402 flow on Thruput and what the server checks.
 - `docs/payment-receipt-v1.md`: the format and every check.
 - `test/receipt.test.mjs`: the real receipt plus altered copies (amount, signature bit, another
   key, wrong nonce, wrong algorithm, wrong payee against the chain) that must fail.
+- `test/x402.test.mjs`: the server's checks against a signed, never-sent transfer: wrong amount,
+  recipient or token, a changed offer, a replay, an expired transaction, bad bytes, another version.
 
 ## Not covered
 
-- x402. Thruput has no facilitator yet; this is a direct transfer.
+- A facilitator. The resource server settles the payment itself, and it runs on your machine; nothing
+  here is a hosted service. Its replay check is in memory, for one server process.
+- Refusal receipts. A payment the policy refuses is never signed and leaves no transaction; the agent
+  prints the decision but does not sign a receipt for it yet.
 - A web page. Browser wallets on Thruput sign with Ed25519 only, so an ML-DSA-65 account would
   keep its key in the page.
 - Mainnet. Thruput is a technology preview; its relationship to the Stellar network is not decided.
