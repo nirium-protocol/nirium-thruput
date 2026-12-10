@@ -1,0 +1,35 @@
+{
+ "version": "nirium-thruput-payment-v1",
+ "content_sha256": "83d31a77eca85c20c4dfe676d4fee30a56eb9c3a2acf432893651857a2bfa0bf",
+ "record": {
+  "payment": {
+   "amount": "200000",
+   "asset": "11111111111111111111111111111112",
+   "block": "1048632",
+   "decimals": 7,
+   "from": "43Y95EaTi4aEKLostNsZjfYFpgEebNKePqFUNE6fC1wp",
+   "locator": {
+    "index": 0,
+    "kind": "thruput-receipt-event"
+   },
+   "network": "thruput:DFizVugYrvktaiKivvCx2P1ApArLuyYmH6vN3HN7FcNT",
+   "to": "2nnpuHzArbWCv7RDbpdXEmduV2yQf97jS7kVrVRQCnrG",
+   "tx": "BhqL2zPaCf8cGLn8fn1ZTGVN6UjuUySzPrPVV36nBVzx"
+  },
+  "labels": [
+   "selftest",
+   "futurenet"
+  ],
+  "purpose": {
+   "note": "Nirium self-test on Thruput Futurenet"
+  }
+ },
+ "agent": {
+  "accountNonce": "0",
+  "alg": "ed25519",
+  "key": "0xcf87805496caea2b2c813280c6d15f64ad96e9234334d9bd05e81fd3e31a8e7d",
+  "signature": "0xa89d320a6e7d5df986895d68409db13477dfc05c15bcf552c51bf01af1e589b6bb5b909a686eb4a87482ecb87393ef5727e36e0aa937e3b457f0800ff873ad0d",
+  "statement": "nirium-audit-v1:83d31a77eca85c20c4dfe676d4fee30a56eb9c3a2acf432893651857a2bfa0bf"
+ },
+ "network": "thruput:DFizVugYrvktaiKivvCx2P1ApArLuyYmH6vN3HN7FcNT"
+}
