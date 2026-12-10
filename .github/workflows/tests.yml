@@ -1,0 +1,27 @@
+name: tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  thruput:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Install
+        run: npm ci --no-audit --no-fund
+      - name: Syntax
+        run: for f in $(git ls-files "*.mjs"); do node --check "$f"; done
+      - name: Receipts and altered copies (9 tests, no network)
+        run: npm test
+      - name: Evidence receipts verify offline
+        run: for f in evidence/*/*.json; do node scripts/verify.mjs "$f" --offline; done
