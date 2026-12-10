@@ -1,0 +1,54 @@
+{
+ "version": "nirium-thruput-payment-v1",
+ "content_sha256": "25bf6ef026ded7d280ba36ec60f79397f362099d79ed77841e6c5155059fee90",
+ "record": {
+  "payment": {
+   "amount": "100000",
+   "asset": "11111111111111111111111111111112",
+   "block": "1051986",
+   "decimals": 7,
+   "from": "43Y95EaTi4aEKLostNsZjfYFpgEebNKePqFUNE6fC1wp",
+   "locator": {
+    "index": 0,
+    "kind": "thruput-receipt-event"
+   },
+   "network": "thruput:DFizVugYrvktaiKivvCx2P1ApArLuyYmH6vN3HN7FcNT",
+   "to": "2nnpuHzArbWCv7RDbpdXEmduV2yQf97jS7kVrVRQCnrG",
+   "tx": "7caqYT7hDAVZsbRnqqtEA4HmhAMYYmcZHRCRkz6u1MZa"
+  },
+  "labels": [
+   "x402",
+   "futurenet",
+   "selftest"
+  ],
+  "purpose": {
+   "kind": "x402",
+   "resource": {
+    "url": "http://127.0.0.1:4021/v1/futurenet/tip",
+    "description": "Current Futurenet chain tip, read at request time",
+    "mimeType": "application/json"
+   },
+   "offered": {
+    "amount": "100000",
+    "payTo": "2nnpuHzArbWCv7RDbpdXEmduV2yQf97jS7kVrVRQCnrG",
+    "scheme": "exact"
+   },
+   "policy": {
+    "decision": "ALLOW",
+    "maxPerPayment": "500000"
+   },
+   "response": {
+    "status": 200,
+    "bodySha256": "ca44c2c4322fd0800c48275528c98712ee01203b7a6ed2b55ca142888bff1cd0"
+   }
+  }
+ },
+ "agent": {
+  "accountNonce": "0",
+  "alg": "ed25519",
+  "key": "0xcf87805496caea2b2c813280c6d15f64ad96e9234334d9bd05e81fd3e31a8e7d",
+  "signature": "0xef64c382399900bea68c57430ca52b389a93e3f3008daeab130757a38a3a4252c01d396681f583bce0793d5f5f1123f4dbcc88ad9d0a09452f2dc15ad0bbed0b",
+  "statement": "nirium-audit-v1:25bf6ef026ded7d280ba36ec60f79397f362099d79ed77841e6c5155059fee90"
+ },
+ "network": "thruput:DFizVugYrvktaiKivvCx2P1ApArLuyYmH6vN3HN7FcNT"
+}

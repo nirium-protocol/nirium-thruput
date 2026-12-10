@@ -21,7 +21,7 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Syntax
         run: for f in $(git ls-files "*.mjs"); do node --check "$f"; done
-      - name: Receipts and altered copies (9 tests, no network)
+      - name: Receipts, altered copies and x402 checks (no network)
         run: npm test
       - name: Evidence receipts verify offline
         run: for f in evidence/*/*.json; do node scripts/verify.mjs "$f" --offline; done
