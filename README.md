@@ -58,3 +58,6 @@ The script asks the Futurenet faucet for test tokens when the balance is low.
   keep its key in the page.
 - Mainnet. Thruput is a technology preview; its relationship to the Stellar network is not decided.
 - Durability. A Futurenet reset removes the transactions; the receipts then verify offline only.
+- Contract wallet accounts. The verifier covers pubkey accounts, whose address derives from their key.
+  A wallet contract that stores its owner key (as in Thruput's executor benchmark) would need the
+  verifier to read that stored key instead; not done.
