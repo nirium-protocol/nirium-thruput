@@ -1,7 +1,7 @@
 // Checks against a Thruput RPC: the network, the transaction receipt and the transfer event.
 import { createThruputClient, futurenet, hashFromBase58, toBase58 } from "@thruputchain/client";
 import { thruput_erc20_if } from "@thruputchain/client/contracts";
-import { networkId } from "./receipt.mjs";
+import { DECISION_VERSION, networkId } from "./receipt.mjs";
 
 const TransferEvent = thruput_erc20_if.v0_1.events.TransferEvent;
 
@@ -30,6 +30,20 @@ export async function checkChain(doc, client) {
   const here = networkId(client.network.networkHash);
   add("RPC is the receipt's network", here === doc.network, here);
   if (here !== doc.network) return checks;
+
+  if (doc.version === DECISION_VERSION) {
+    // No transaction to find. Check the block the agent saw when it decided.
+    const a = doc.record.decision?.after ?? {};
+    let block = null;
+    try {
+      block = await client.getBlockByHeight({ blockHeight: BigInt(a.block) });
+    } catch (e) {
+      add("block it decided after", false, e.message);
+      return checks;
+    }
+    add("block it decided after", Boolean(block) && toBase58(block.blockHash) === a.blockHash, block ? toBase58(block.blockHash) : "not found");
+    return checks;
+  }
 
   let receipt = null;
   try {

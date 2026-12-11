@@ -1,0 +1,46 @@
+{
+ "version": "nirium-thruput-decision-v1",
+ "content_sha256": "61192db6fd1be305e00e8735aa359d7ae30ff40a73f07c1b2410a7263f8e04ee",
+ "record": {
+  "decision": {
+   "account": "43Y95EaTi4aEKLostNsZjfYFpgEebNKePqFUNE6fC1wp",
+   "after": {
+    "block": "1059356",
+    "blockHash": "Dosy9fGZwVLY4F1fsPTaix6XbZouLN5dgamU3TkSC6ay"
+   },
+   "network": "thruput:DFizVugYrvktaiKivvCx2P1ApArLuyYmH6vN3HN7FcNT",
+   "outcome": "DENY"
+  },
+  "labels": [
+   "x402",
+   "futurenet",
+   "selftest"
+  ],
+  "purpose": {
+   "kind": "x402",
+   "resource": {
+    "url": "http://127.0.0.1:4021/v1/report",
+    "description": "A pricier resource, used to show a refusal before signing",
+    "mimeType": "application/json"
+   },
+   "offered": {
+    "amount": "10000000",
+    "payTo": "2nnpuHzArbWCv7RDbpdXEmduV2yQf97jS7kVrVRQCnrG",
+    "scheme": "exact"
+   },
+   "policy": {
+    "decision": "DENY",
+    "maxPerPayment": "500000"
+   },
+   "reason": "price over the cap"
+  }
+ },
+ "agent": {
+  "accountNonce": "0",
+  "alg": "ed25519",
+  "key": "0xcf87805496caea2b2c813280c6d15f64ad96e9234334d9bd05e81fd3e31a8e7d",
+  "signature": "0x65dcfc6b23e3775de87a7d1fb0b6d2c3d70d5fce27694b8786a2e6691c9389b1498bb22f7ba139b96eedef331ff65319e57d21e8c5f6c2e068589605064baa0f",
+  "statement": "nirium-audit-v1:61192db6fd1be305e00e8735aa359d7ae30ff40a73f07c1b2410a7263f8e04ee"
+ },
+ "network": "thruput:DFizVugYrvktaiKivvCx2P1ApArLuyYmH6vN3HN7FcNT"
+}
