@@ -16,6 +16,8 @@ import {
 } from "@thruputchain/protocol";
 
 export const VERSION = "nirium-thruput-payment-v1";
+/** A decision with no payment behind it, such as a refusal by the agent's policy. */
+export const DECISION_VERSION = "nirium-thruput-decision-v1";
 export const STATEMENT_PREFIX = "nirium-audit-v1:";
 export const NETWORK_PREFIX = "thruput:";
 
@@ -67,6 +69,25 @@ export function buildRecord({ network, tx, block, from, to, amount, asset, decim
   return record;
 }
 
+/**
+ * Build the record for a decision the agent took without paying, such as a refusal by its policy.
+ * `block` and `blockHash` are the chain tip when it decided: a verifier can check that the block
+ * exists, which shows the decision was signed after it. Nothing here proves exactly when.
+ */
+export function buildDecision({ network, account, block, blockHash, outcome = "DENY", labels, purpose }) {
+  const record = {
+    decision: {
+      account,
+      after: { block: String(block), blockHash },
+      network,
+      outcome,
+    },
+  };
+  if (labels?.length) record.labels = labels;
+  if (purpose) record.purpose = purpose;
+  return record;
+}
+
 /** Sign a record with the paying account's SDK signer (Ed25519Signer or MlDsa65Signer). */
 export async function signReceipt(record, signer, { accountNonce = 0n } = {}) {
   const content = sha256Hex(canonical(record));
@@ -75,7 +96,7 @@ export async function signReceipt(record, signer, { accountNonce = 0n } = {}) {
   const { field } = ALGS[alg];
   const signature = await signer.sign(new TextEncoder().encode(statement));
   return {
-    version: VERSION,
+    version: record.decision ? DECISION_VERSION : VERSION,
     content_sha256: content,
     record,
     agent: {
@@ -85,7 +106,7 @@ export async function signReceipt(record, signer, { accountNonce = 0n } = {}) {
       signature: toHex0x(signature[field]),
       statement,
     },
-    network: record.payment.network,
+    network: (record.payment ?? record.decision).network,
   };
 }
 
@@ -93,9 +114,14 @@ export async function signReceipt(record, signer, { accountNonce = 0n } = {}) {
 export async function checkOffline(doc) {
   const checks = [];
   const add = (name, ok, detail = "") => checks.push({ name, ok: Boolean(ok), detail });
-  const p = doc?.record?.payment;
-  add("version", doc?.version === VERSION, doc?.version);
+  const isDecision = doc?.version === DECISION_VERSION;
+  const p = isDecision ? doc?.record?.decision : doc?.record?.payment;
+  add("version", doc?.version === VERSION || isDecision, doc?.version);
   add("network", typeof doc?.network === "string" && doc.network.startsWith(NETWORK_PREFIX) && p?.network === doc.network, doc?.network);
+  if (isDecision) {
+    // A refusal names no payment: a decision record that also carries one is malformed.
+    add("refusal with no payment", p?.outcome === "DENY" && doc.record.payment === undefined, p?.outcome);
+  }
 
   const content = doc?.record ? sha256Hex(canonical(doc.record)) : "";
   add("content hash", content === doc?.content_sha256, content);
@@ -131,6 +157,7 @@ export async function checkOffline(doc) {
       derived = toBase58(derivePubkeyAccountAddress(pubkeyAccountPreimage(publicKey, BigInt(doc.agent.accountNonce ?? "0"))));
     } catch {}
   }
-  add("key derives the payer address", derived !== "" && derived === p?.from, derived);
+  const who = isDecision ? p?.account : p?.from;
+  add(isDecision ? "key derives the account address" : "key derives the payer address", derived !== "" && derived === who, derived);
   return checks;
 }

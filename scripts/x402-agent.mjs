@@ -20,7 +20,7 @@ import {
 } from "@thruputchain/client";
 import { ERC20 } from "@thruputchain/client/contracts";
 import { NATIVE_TOKEN_ADDRESS } from "@thruputchain/protocol";
-import { buildRecord, checkOffline, networkId, signReceipt } from "../src/receipt.mjs";
+import { buildDecision, buildRecord, checkOffline, networkId, signReceipt } from "../src/receipt.mjs";
 import { checkChain, connect, transferAt } from "../src/chain.mjs";
 import { decodeHeader, encodeHeader, NATIVE_TOKEN, paymentPayload, SCHEME } from "../src/x402.mjs";
 
@@ -45,21 +45,48 @@ const offer = decodeHeader(first.headers.get("payment-required"));
 const accepted = offer.accepts.find((a) => a.scheme === SCHEME && a.network === network && a.asset === NATIVE_TOKEN);
 if (!accepted) throw new Error("no offer this agent can pay: exact, this Futurenet, native token");
 
-// 2. The policy decides before the signer is ever called. A refusal signs nothing.
-const price = BigInt(accepted.amount);
-const decision = price <= max ? "ALLOW" : "DENY";
-console.error(`${decision}: ${url} costs ${accepted.amount} (cap ${max})`);
-if (decision === "DENY") {
-  console.log(JSON.stringify({ decision, url, price: accepted.amount, cap: max.toString(), signed: false }));
-  process.exit(0);
-}
-
-// 3. Sign the transfer the server asked for, without sending it. The server submits it.
 const keys = JSON.parse(fs.readFileSync(path.join(process.env.HOME, ".nirium-keys/thruput-futurenet.json"), "utf8"));
 const seed = (hex) => Uint8Array.from(Buffer.from(hex, "hex"));
 const signer =
   scheme === "ml-dsa-65" ? MlDsa65Signer.fromSeed(seed(keys.mldsaPayerSeed)) : new Ed25519Signer(seed(keys.ed25519PayerSeed));
 const payer = createPubkeyAccount({ signer });
+const outDir = path.join("evidence", new Date().toISOString().slice(0, 10));
+const offered = { amount: accepted.amount, payTo: accepted.payTo, scheme: accepted.scheme };
+
+// 2. The policy decides before any transaction exists. A refusal never builds or signs one.
+const price = BigInt(accepted.amount);
+const decision = price <= max ? "ALLOW" : "DENY";
+console.error(`${decision}: ${url} costs ${accepted.amount} (cap ${max})`);
+if (decision === "DENY") {
+  // The account key signs a receipt of the refusal: the price it was asked, its cap, and the chain
+  // tip it saw. That is a signature over the receipt text, not over a transaction.
+  const tip = await client.getChainTip();
+  const record = buildDecision({
+    network,
+    account: toBase58(payer.address),
+    block: tip.blockHeight,
+    blockHash: toBase58(tip.blockHash),
+    outcome: "DENY",
+    labels: ["x402", "futurenet", "selftest"],
+    purpose: {
+      kind: "x402",
+      resource: offer.resource,
+      offered,
+      policy: { decision, maxPerPayment: max.toString() },
+      reason: "price over the cap",
+    },
+  });
+  const doc = await signReceipt(record, signer);
+  fs.mkdirSync(outDir, { recursive: true });
+  const out = path.join(outDir, `x402-deny-${scheme}-${doc.content_sha256.slice(0, 16)}.json`);
+  fs.writeFileSync(out, JSON.stringify(doc, null, 1) + "\n");
+  const checks = [...(await checkOffline(doc)), ...(await checkChain(doc, client))];
+  for (const c of checks) console.error(`${c.ok ? "PASS" : "FAIL"}  ${c.name}`);
+  console.log(out);
+  process.exit(checks.every((c) => c.ok) ? 0 : 1);
+}
+
+// 3. Sign the transfer the server asked for, without sending it. The server submits it.
 const wallet = createWalletClient({ client, account: payer });
 const tx = await wallet.prepareExecution({
   invocation: ERC20.v0_1.transfer.invocation(NATIVE_TOKEN_ADDRESS, gasAmount(500_000n), {
@@ -100,14 +127,13 @@ const record = buildRecord({
   purpose: {
     kind: "x402",
     resource: offer.resource,
-    offered: { amount: accepted.amount, payTo: accepted.payTo, scheme: accepted.scheme },
+    offered,
     policy: { decision, maxPerPayment: max.toString() },
     response: { status: paid.status, bodySha256: createHash("sha256").update(body).digest("hex") },
   },
 });
 const doc = await signReceipt(record, signer);
 
-const outDir = path.join("evidence", new Date().toISOString().slice(0, 10));
 fs.mkdirSync(outDir, { recursive: true });
 const out = path.join(outDir, `x402-${scheme}-${settled.transaction}.json`);
 fs.writeFileSync(out, JSON.stringify(doc, null, 1) + "\n");

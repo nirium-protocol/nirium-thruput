@@ -29,8 +29,19 @@ Over x402, with the agent and the local server below:
 | Ed25519 `43Y95EaT…fC1wp` | [`7caqYT7h…u1MZa`](https://explorer.thruput.network/tx/7caqYT7hDAVZsbRnqqtEA4HmhAMYYmcZHRCRkz6u1MZa) | [evidence](evidence/2026-12-10/x402-ed25519-7caqYT7hDAVZsbRnqqtEA4HmhAMYYmcZHRCRkz6u1MZa.json) | VALID, 16 checks |
 
 Each x402 receipt carries a `purpose` the chain doesn't have: the resource and its URL, the price it
-was offered at, the policy decision and cap, and the SHA-256 of the response body. The same run asked
-for a 1.00-token resource with a 0.05 cap and was refused before signing: no transaction exists.
+was offered at, the policy decision and cap, and the SHA-256 of the response body.
+
+When the price is over the cap, the agent builds no transaction. Its account key signs a refusal
+receipt instead ([format](docs/decision-receipt-v1.md)): the price it was asked, its cap, and the block
+it saw when it decided. Asked for 1.00 with a 0.05 cap, on 11 Dec 2026:
+
+| Account | Transaction | Receipt | Result |
+|---|---|---|---|
+| ML-DSA-65 `HrQ9G2FG…qF5K` | none | [evidence](evidence/2026-12-11/x402-deny-ml-dsa-65-741257b2cc357ccc.json) | VALID, 10 checks |
+| Ed25519 `43Y95EaT…fC1wp` | none | [evidence](evidence/2026-12-11/x402-deny-ed25519-61192db6fd1be305.json) | VALID, 10 checks |
+
+The network's own index showed no transaction sent by either account at or after the block those
+receipts name (block 1,059,356, index checked up to 1,059,372).
 
 Network hash at the time: `DFizVugYrvktaiKivvCx2P1ApArLuyYmH6vN3HN7FcNT`. The ML-DSA-65 receipt
 signature also verifies with Go's `crypto/mldsa`, an implementation independent of the
@@ -63,7 +74,7 @@ The script asks the Futurenet faucet for test tokens when the balance is low.
 ```bash
 node scripts/x402-server.mjs                       # http://127.0.0.1:4021, two priced routes
 node scripts/x402-agent.mjs                        # pays 0.01 for /v1/futurenet/tip, writes a receipt
-node scripts/x402-agent.mjs --url http://127.0.0.1:4021/v1/report   # 1.00 > cap 0.05: refused, nothing signed
+node scripts/x402-agent.mjs --url http://127.0.0.1:4021/v1/report   # 1.00 > cap 0.05: refused, no transaction, a signed refusal receipt
 node scripts/x402-agent.mjs --scheme ed25519 --max 0.02
 ```
 
@@ -78,8 +89,11 @@ The flow, the headers and every check the server makes are in `docs/x402-futuren
 - `scripts/x402-server.mjs`, `scripts/x402-agent.mjs`: a paid resource and an agent that pays it.
 - `docs/x402-futurenet.md`: the x402 flow on Thruput and what the server checks.
 - `docs/payment-receipt-v1.md`: the format and every check.
+- `docs/decision-receipt-v1.md`: the refusal receipt, its checks, and what it does not prove.
 - `test/receipt.test.mjs`: the real receipt plus altered copies (amount, signature bit, another
   key, wrong nonce, wrong algorithm, wrong payee against the chain) that must fail.
+- `test/decision.test.mjs`: the real refusal receipt plus altered copies (turned into ALLOW, a
+  raised cap, an added payment, relabelled as a payment, another key, a block hash that isn't there).
 - `test/x402.test.mjs`: the server's checks against a signed, never-sent transfer: wrong amount,
   recipient or token, a changed offer, a replay, an expired transaction, bad bytes, another version.
 
@@ -87,8 +101,8 @@ The flow, the headers and every check the server makes are in `docs/x402-futuren
 
 - A facilitator. The resource server settles the payment itself, and it runs on your machine; nothing
   here is a hosted service. Its replay check is in memory, for one server process.
-- Refusal receipts. A payment the policy refuses is never signed and leaves no transaction; the agent
-  prints the decision but does not sign a receipt for it yet.
+- When a refusal was signed. Its receipt shows it was signed after the block it names, not the exact
+  time, and it can't show the account never pays later.
 - A web page. Browser wallets on Thruput sign with Ed25519 only, so an ML-DSA-65 account would
   keep its key in the page.
 - Mainnet. Thruput is a technology preview; its relationship to the Stellar network is not decided.

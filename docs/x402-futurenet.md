@@ -98,5 +98,7 @@ The headers and JSON shapes follow x402 v2 (`PAYMENT-REQUIRED`, `PAYMENT-SIGNATU
 - The server's replay check is in memory, for one process. The transaction's expiry height bounds how
   long a signed payment can be used at all.
 - The server pays nothing and signs nothing; the payer's account pays the transaction's gas.
-- A refused payment leaves no transaction and, for now, no signed receipt.
+- A refused payment leaves no transaction. The account key signs a refusal receipt instead
+  ([`decision-receipt-v1.md`](decision-receipt-v1.md)), which shows it was signed after the block it
+  names, not exactly when.
 - Futurenet resets. After a reset the transactions are gone and the receipts verify offline only.
