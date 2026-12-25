@@ -12,6 +12,9 @@ price against its spending policy before anything is signed, signs the transfer,
 that records what it bought. There is no facilitator on Thruput yet, so the resource server checks
 the signed transfer itself, submits it and answers 200 once it is in a block. The server holds no key.
 
+This is one of the [Nirium](https://nirium.xyz) repositories. The packages for other networks are listed in the
+[organization profile](https://github.com/nirium-protocol).
+
 Futurenet is a resettable test network with test tokens and no value. Nothing here touches mainnet.
 
 ## Runs (10 Dec 2026)
@@ -42,6 +45,8 @@ it saw when it decided. Asked for 1.00 with a 0.05 cap, on 11 Dec 2026:
 
 The network's own index showed no transaction sent by either account at or after the block those
 receipts name (block 1,059,356, index checked up to 1,059,372).
+
+Checked again on 25 Dec 2026: the network had not been reset, and `LIVE=1 npm test` passed its 29 tests against it.
 
 Network hash at the time: `DFizVugYrvktaiKivvCx2P1ApArLuyYmH6vN3HN7FcNT`. The ML-DSA-65 receipt
 signature also verifies with Go's `crypto/mldsa`, an implementation independent of the
@@ -78,7 +83,7 @@ node scripts/x402-agent.mjs --url http://127.0.0.1:4021/v1/report   # 1.00 > cap
 node scripts/x402-agent.mjs --scheme ed25519 --max 0.02
 ```
 
-The flow, the headers and every check the server makes are in `docs/x402-futurenet.md`.
+The flow, the headers and every check the server makes are in [docs/x402-futurenet.md](docs/x402-futurenet.md).
 
 ## Files
 
@@ -87,9 +92,9 @@ The flow, the headers and every check the server makes are in `docs/x402-futuren
 - `scripts/pay.mjs`, `scripts/verify.mjs`: pay and write a receipt; verify one.
 - `src/x402.mjs`: x402 v2 headers, payment requirements, the server's checks and settlement.
 - `scripts/x402-server.mjs`, `scripts/x402-agent.mjs`: a paid resource and an agent that pays it.
-- `docs/x402-futurenet.md`: the x402 flow on Thruput and what the server checks.
-- `docs/payment-receipt-v1.md`: the format and every check.
-- `docs/decision-receipt-v1.md`: the refusal receipt, its checks, and what it does not prove.
+- [`docs/x402-futurenet.md`](docs/x402-futurenet.md): the x402 flow on Thruput and what the server checks.
+- [`docs/payment-receipt-v1.md`](docs/payment-receipt-v1.md): the format and every check.
+- [`docs/decision-receipt-v1.md`](docs/decision-receipt-v1.md): the refusal receipt, its checks, and what it does not prove.
 - `test/receipt.test.mjs`: the real receipt plus altered copies (amount, signature bit, another
   key, wrong nonce, wrong algorithm, wrong payee against the chain) that must fail.
 - `test/decision.test.mjs`: the real refusal receipt plus altered copies (turned into ALLOW, a
@@ -110,3 +115,10 @@ The flow, the headers and every check the server makes are in `docs/x402-futuren
 - Contract wallet accounts. The verifier covers pubkey accounts, whose address derives from their key.
   A wallet contract that stores its owner key (as in Thruput's executor benchmark) would need the
   verifier to read that stored key instead; not done.
+
+## Security and licence
+
+Nobody outside the team has audited this code. Please report a vulnerability to niriumprotocol@gmail.com, not in a
+public issue: see the [security policy](https://github.com/nirium-protocol/.github/blob/main/SECURITY.md).
+
+[Apache-2.0](LICENSE).
