@@ -121,4 +121,4 @@ The flow, the headers and every check the server makes are in [docs/x402-futuren
 Nobody outside the team has audited this code. Please report a vulnerability to niriumprotocol@gmail.com, not in a
 public issue: see the [security policy](https://github.com/nirium-protocol/.github/blob/main/SECURITY.md).
 
-[Apache-2.0](LICENSE).
+[Apache-2.0](LICENSE). You can use, change and share this code and its docs. When you share them, changed or not, keep the license and the credit in [NOTICE](NOTICE).
